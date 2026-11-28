@@ -1,8 +1,8 @@
 import { MessageCircle, Send } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { prompts, reply } from './domain'
 import type { Air, Profile } from './domain'
+import { prompts, reply } from './routine'
 
 type ChatTurn = { id: number; question: string; answer: string }
 

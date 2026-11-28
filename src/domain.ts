@@ -41,7 +41,9 @@ export const bands = [
 
 export function aqiBand(aqi: number) {
   const level = bands.findIndex((band) => aqi <= band.max)
-  return { ...bands[level], level }
+  const band = bands[level]
+  if (!band) throw new RangeError('AQI must be a number.')
+  return { ...band, level }
 }
 
 export function isCity(value: unknown): value is City {
@@ -102,63 +104,4 @@ export function lowestHour(air: Air | null) {
   return air?.forecast.reduce<ForecastHour | null>(
     (lowest, hour) => !lowest || hour.aqi < lowest.aqi ? hour : lowest, null,
   ) ?? null
-}
-
-type PlanCard = { title: string; detail: string; impact: string }
-
-export function makePlan(profile: Profile, air: Air | null): [PlanCard, PlanCard, PlanCard] {
-  const aqi = currentAqi(air)
-  const limit = profile.sensitive ? 101 : 151
-  const best = lowestHour(air)
-  const avoidExertion = (aqi !== null && aqi >= 201) || (best ? best.aqi >= limit : aqi !== null && aqi >= limit)
-  const schoolAdvice = profile.school ? 'Keep school pickup and drop-off brief on high-smog days. ' : ''
-  const hasCarTrip = profile.commute === 'car' && profile.commuteKm > 0
-  const commute: PlanCard = {
-    title: hasCarTrip ? 'Swap a solo drive' : profile.school ? 'Keep the school run short' : 'Plan your travel',
-    detail: schoolAdvice + (hasCarTrip
-      ? 'Try transit or share a ride if a practical option is available. On high-smog days, keep outdoor waits short.'
-      : profile.commute === 'walk-cycle'
-        ? 'Keep active travel light on high-smog days and use transit if it is available.'
-        : 'Combine nearby errands and avoid idling at pickup points.'),
-    impact: hasCarTrip
-      ? `${Number((profile.commuteKm * 2).toFixed(1))} private-car km avoided if you replace the full return trip.`
-      : 'Less idling means less exhaust near people waiting or walking.',
-  }
-  const exercise: PlanCard = !profile.exercise
-    ? { title: 'Check conditions before outdoor time', detail: 'Use the latest local update when planning errands or outdoor activities.', impact: 'Shorter outdoor stays reduce time spent in polluted air.' }
-    : avoidExertion
-      ? { title: 'Move outdoor exercise indoors', detail: 'Choose a short indoor workout or active play in a room away from cooking smoke.', impact: '30 outdoor minutes avoided if you move a planned 30-minute session inside.' }
-      : best && air
-        ? { title: 'Use the lower-AQI window', detail: `The lowest model estimate is ${best.aqi} around ${localTime(best.time, air.timezone)}. Recheck near departure and adjust the intensity to conditions.`, impact: 'Moving an activity to a lower-AQI period can reduce exposure to outdoor pollution.' }
-        : { title: 'Keep exercise plans flexible', detail: 'Check a current local reading before strenuous outdoor activity. An indoor option is available if conditions worsen.', impact: 'A backup plan helps you shorten outdoor time when pollution rises.' }
-  const indoor: PlanCard = {
-    title: 'Reduce indoor particle sources',
-    detail: 'Skip candles and incense. If you have a room-sized HEPA cleaner, run it in the room you use most. Check outdoor conditions before opening windows.',
-    impact: 'Removing smoke sources and filtering recirculated air can reduce indoor particles.',
-  }
-  return [commute, exercise, indoor]
-}
-
-export const prompts = [
-  'How should I handle the school run?',
-  'Can I exercise outside?',
-  'When should I open windows?',
-  'Does a HEPA filter help?',
-  'How can I lower my commute emissions?',
-  'What can my neighbourhood do?',
-]
-
-export function reply(question: string, profile: Profile, air: Air | null) {
-  const clean = question.toLowerCase()
-  const aqi = currentAqi(air)
-  const context = aqi === null ? 'Current local AQI is unavailable.'
-    : `${air?.label} has ${air?.sample ? 'a sample' : air?.station ? 'a station' : 'a model-estimated'} US AQI of ${aqi} (${aqiBand(aqi).label.toLowerCase()}).`
-  const [commute, exercise, indoor] = makePlan(profile, air)
-  if (/school|drop.off|pick.up/.test(clean)) return `${context} Keep pickup and drop-off brief when pollution is high. If school has an indoor waiting area, use it. ${commute.detail} ${commute.impact}`
-  if (/exercis|jog|sport|play outside|outdoor walk|workout/.test(clean)) return `${context} ${exercise.title}. ${exercise.detail} ${exercise.impact}`
-  if (/window|ventilat/.test(clean)) return `${context} Check the local reading before opening windows. During a pollution peak, keep windows closed if the room stays comfortable and safe, and air it out when outside conditions improve. Use a kitchen exhaust that vents outdoors while cooking if available.`
-  if (/hepa|filter|purifier|incense|indoor/.test(clean)) return `${context} ${indoor.detail} ${indoor.impact} Choose a mechanical cleaner sized for the room and avoid devices that deliberately generate ozone.`
-  if (/commut|carpool|emission|traffic|transit|bus|metro/.test(clean)) return `${context} ${commute.detail} ${commute.impact}`
-  if (/communit|neighbou?r|group|event/.test(clean)) return `${context} Agree on an indoor backup for outdoor events, share current station readings or official advisories, and set up an engine-off pickup zone. ${profile.sensitive ? 'Keep an indoor option available for people who are especially sensitive to pollution. ' : ''}These steps can cut outdoor waiting time and reduce exhaust near gathering points.`
-  return 'Try asking about the school run, outdoor exercise, windows, filtration, commuting, or a neighbourhood activity.'
 }

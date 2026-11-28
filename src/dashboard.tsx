@@ -3,14 +3,18 @@ import {
   LocateFixed, MapPin, Settings2, Sun, TrainFront, Wind,
 } from 'lucide-react'
 import { AirCard, Forecast } from './air-quality'
-import { cities, isCity, makePlan } from './domain'
+import { cities, isCity } from './domain'
 import { Guide } from './guide'
 import { Preferences } from './preferences'
+import { makePlan } from './routine'
 import { useDashboard } from './use-dashboard'
 import { useInstall } from './use-install'
 
-const routineLabels = ['Morning', 'Afternoon', 'Evening']
-const routineIcons = [TrainFront, Sun, House]
+const routineSections = [
+  { key: 'commute', label: 'Morning', Icon: TrainFront },
+  { key: 'exercise', label: 'Afternoon', Icon: Sun },
+  { key: 'indoor', label: 'Evening', Icon: House },
+] as const
 
 function Brand() {
   return <a className="brand" href="#top" aria-label="ClearDay home"><span className="brand-icon"><Wind size={20} /></span>ClearDay<span className="brand-dot">.</span></a>
@@ -22,6 +26,7 @@ export function Dashboard() {
     selectCity, useLocation, toggleSampleDay, isNearby, selectionMode, refreshAirQuality,
   } = useDashboard()
   const { install, showHelp, installed } = useInstall()
+  const routine = makePlan(profile, air)
 
   return (
     <>
@@ -92,10 +97,10 @@ export function Dashboard() {
             <a className="secondary" href="#preferences"><Settings2 size={17} /> Personalize</a>
           </div>
           <div className="routine-grid">
-            {makePlan(profile, air).map((card, i) => {
-              const Icon = routineIcons[i]
-              return <article className="routine-card" key={routineLabels[i]}>
-                <div className="routine-meta"><span className="routine-icon"><Icon size={20} /></span><span>{routineLabels[i]}</span></div>
+            {routineSections.map(({ key, label, Icon }) => {
+              const card = routine[key]
+              return <article className="routine-card" key={key}>
+                <div className="routine-meta"><span className="routine-icon"><Icon size={20} /></span><span>{label}</span></div>
                 <h3>{card.title}</h3><p>{card.detail}</p>
                 <div className="impact"><ArrowDownRight size={17} /><span>{card.impact}</span></div>
               </article>

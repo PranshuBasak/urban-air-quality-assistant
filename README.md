@@ -18,19 +18,15 @@ Use Node.js 24 and npm. For development with live WAQI station readings, put you
 
 ```sh
 npm ci
-npm run dev
-npm test
-npm run build
-npm run typecheck
 npx playwright install chromium
-npm run test:e2e
+npm run verify
 ```
 
-Visit [localhost:3000](http://localhost:3000) for development. The service worker is enabled in the production build. To preview it locally, run `npm run preview` after building. The browser tests start this preview server.
+Run `npm run dev` and open [localhost:3000](http://localhost:3000) for development. Run `npm run preview` after building to try the service worker locally. Verification runs TypeScript, unit tests, the production build, and Playwright. Playwright starts the built server with synthetic WAQI and Open-Meteo responses, so verification requires no provider credentials.
 
 ## Implementation
 
-TanStack Start and Redact render the UI, and Nitro packages the app for Vercel. The server normalizes provider data and validates coordinates. Pure domain functions drive recommendations and chat, while browser hooks handle location, storage, and installation. The dashboard uses native controls and a CSS gradient. [TanStack Redact integration](https://tanstack.com/redact/latest/docs/start)
+TanStack Start and Redact render the UI, and Nitro packages the app for Vercel. The AQI server handles requests and timeouts. Pure provider decoders validate timestamps, readings, and source links. The routine module drives both plan cards and guide replies, while browser hooks handle location, storage, and installation. The dashboard uses native controls and a CSS gradient. [TanStack Redact integration](https://tanstack.com/redact/latest/docs/start)
 
 The separation follows Google’s guidance on keeping business logic independent of network and browser effects. The structural refactor and accessibility fixes are separate commits for easier review. [Google Testing Blog on functional cores](https://testing.googleblog.com/2025/10/simplify-your-code-functional-core.html) · [Google Testing Blog on preparatory refactoring](https://testing.googleblog.com/2026/07/prefactoring-clear-way-for-your-new.html)
 

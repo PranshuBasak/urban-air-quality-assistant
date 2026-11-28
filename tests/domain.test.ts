@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { aqiBand, defaultProfile, makePlan, parseProfile, reply, sampleAir } from '../src/domain.ts'
+import { readModelFeed, readStationFeed } from '../src/air-provider-data.server.ts'
+import { aqiBand, defaultProfile, parseProfile, sampleAir } from '../src/domain.ts'
+import { makePlan, reply } from '../src/routine.ts'
 import { getAirQuality, rankStations, roundLocation } from '../src/air.server.ts'
 
 test('US AQI category boundaries include hazardous values above 300', () => {
@@ -10,23 +12,23 @@ test('US AQI category boundaries include hazardous values above 300', () => {
 
 test('severe smog moves exercise indoors and accounts for a replaced return drive', () => {
   const plan = makePlan({ ...defaultProfile, commuteKm: 7.5 }, sampleAir)
-  assert.equal(plan[1].title, 'Move outdoor exercise indoors')
-  assert.match(plan[1].impact, /30 outdoor minutes/)
-  assert.match(plan[0].impact, /15 private-car km/)
+  assert.equal(plan.exercise.title, 'Move outdoor exercise indoors')
+  assert.match(plan.exercise.impact, /30 outdoor minutes/)
+  assert.match(plan.commute.impact, /15 private-car km/)
 })
 
 test('the sensitive setting changes the recommendation at AQI 120', () => {
   const forecast = sampleAir.forecast.map((hour) => ({ ...hour, aqi: 120 }))
   const air = { ...sampleAir, forecast, station: null, model: { aqi: 120, pm25: null, pm10: null, time: null } }
-  assert.equal(makePlan({ ...defaultProfile, sensitive: false }, air)[1].title, 'Use the lower-AQI window')
-  assert.equal(makePlan({ ...defaultProfile, sensitive: true }, air)[1].title, 'Move outdoor exercise indoors')
+  assert.equal(makePlan({ ...defaultProfile, sensitive: false }, air).exercise.title, 'Use the lower-AQI window')
+  assert.equal(makePlan({ ...defaultProfile, sensitive: true }, air).exercise.title, 'Move outdoor exercise indoors')
 })
 
 test('unhealthy current AQI is enough to move exercise indoors when a forecast is missing', () => {
   const model = { aqi: 155, pm25: null, pm10: null, time: null }
   const air = { ...sampleAir, station: null, model, forecast: [] }
-  assert.equal(makePlan({ ...defaultProfile, sensitive: false }, air)[1].title, 'Move outdoor exercise indoors')
-  assert.equal(makePlan(defaultProfile, { ...air, model: { ...model, aqi: 110 } })[1].title, 'Move outdoor exercise indoors')
+  assert.equal(makePlan({ ...defaultProfile, sensitive: false }, air).exercise.title, 'Move outdoor exercise indoors')
+  assert.equal(makePlan(defaultProfile, { ...air, model: { ...model, aqi: 110 } }).exercise.title, 'Move outdoor exercise indoors')
 })
 
 test('preferences reject malformed stored values and the guide handles unknown topics', () => {
@@ -80,4 +82,39 @@ test('provider outage yields an empty result without leaking upstream errors', a
   assert.equal(air.station, null)
   assert.equal(air.model, null)
   assert.deepEqual(air.forecast, [])
+})
+
+test('station feed decoding preserves source names and rejects unsafe links', () => {
+  const time = '2026-11-28T08:00:00Z'
+  const station = readStationFeed({ status: 'ok', data: {
+    aqi: '0',
+    city: { name: 'Test station', url: 'javascript:alert(0)' },
+    time: { iso: time },
+    iaqi: { pm25: { v: '-' }, pm10: { v: 0 } },
+    attributions: [
+      { name: 'world air quality index project' },
+      { name: 'Local agency', url: 'https://example.test/source' },
+    ],
+  } }, 0, Date.parse(time))
+  assert.ok(station)
+  assert.equal(station.aqi, 0)
+  assert.equal(station.pm25, null)
+  assert.equal(station.pm10, 0)
+  assert.equal(station.url, null)
+  assert.deepEqual(station.attributions.map(({ name }) => name), ['World Air Quality Index Project', 'Local agency'])
+})
+
+test('model feed decoding keeps valid forecast pairs when current data is stale', () => {
+  const now = Date.parse('2026-11-28T08:00:00Z')
+  const epoch = now / 1000
+  const result = readModelFeed({
+    timezone: 'Missing/Timezone',
+    current: { us_aqi: 50, time: epoch - 4 * 3600 },
+    hourly: { time: [epoch - 1, epoch, epoch + 3600, epoch + 7200], us_aqi: [80, 0, '-'] },
+  }, now)
+  assert.deepEqual(result, {
+    timezone: 'UTC',
+    model: null,
+    forecast: [{ time: new Date(now).toISOString(), aqi: 0 }],
+  })
 })
