@@ -30,7 +30,9 @@ Visit [localhost:3000](http://localhost:3000) for development. The service worke
 
 ## Implementation
 
-The UI is rendered by [TanStack Start and TanStack Redact](https://tanstack.com/redact/latest/docs/start). Nitro packages the app for Vercel. The server normalizes provider data and validates coordinates. Pure functions in the shared domain module drive recommendations and chat. The background is a still rendered with [ShaderGradient](https://github.com/ruucm/shadergradient).
+TanStack Start and Redact render the UI, and Nitro packages the app for Vercel. The server normalizes provider data and validates coordinates. Pure domain functions drive recommendations and chat, while browser hooks handle location, storage, and installation. The dashboard uses native controls and a CSS gradient. [TanStack Redact integration](https://tanstack.com/redact/latest/docs/start)
+
+The separation follows Google’s guidance on keeping business logic independent of network and browser effects. The structural refactor and accessibility fixes are separate commits for easier review. [Google Testing Blog on functional cores](https://testing.googleblog.com/2025/10/simplify-your-code-functional-core.html) · [Google Testing Blog on preparatory refactoring](https://testing.googleblog.com/2026/07/prefactoring-clear-way-for-your-new.html)
 
 ## Sources
 

@@ -36,7 +36,16 @@ export function AirCard({ air, place, loading, retry, isSample }: { air: Air | n
         {station && <span>Source: {station.attributions.map((source, i) => <span key={source.name}>{i > 0 && ' · '}{source.url ? <a href={source.url} target="_blank" rel="noreferrer">{source.name}</a> : source.name}</span>)}</span>}
         {!station && air?.model && !isSample && <span>No recent nearby station reading. <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noreferrer">Open-Meteo / CAMS</a></span>}
         {isSample && <span>Simulated readings for a winter smog day.</span>}
-        {!loading && !isSample && <button className="text-button refresh-button" onClick={retry}><RefreshCw size={13} /> {aqi === null ? 'Retry' : 'Refresh'}</button>}
+        {!isSample && (
+          <button
+            type="button"
+            className="text-button refresh-button"
+            aria-disabled={loading || undefined}
+            onClick={() => { if (!loading) retry() }}
+          >
+            <RefreshCw size={13} /> {loading ? 'Checking air quality…' : aqi === null ? 'Retry' : 'Refresh'}
+          </button>
+        )}
       </div>
     </article>
   )

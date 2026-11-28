@@ -3,8 +3,7 @@ import {
   LocateFixed, MapPin, Settings2, Sun, TrainFront, Wind,
 } from 'lucide-react'
 import { AirCard, Forecast } from './air-quality'
-import { cities, makePlan } from './domain'
-import type { City } from './domain'
+import { cities, isCity, makePlan } from './domain'
 import { Guide } from './guide'
 import { Preferences } from './preferences'
 import { useDashboard } from './use-dashboard'
@@ -33,11 +32,17 @@ export function Dashboard() {
           <nav aria-label="Main navigation">
             <a href="#air">Air quality</a><a href="#routine">My routine</a><a href="#guide">Guide</a>
           </nav>
-          {!installed && <button type="button" className="install" onClick={() => void install()} aria-expanded={showHelp}><Download size={16} /> <span>Install app</span></button>}
+          {!installed && (
+            <button type="button" className="install" onClick={() => void install()} aria-expanded={showHelp} aria-controls="install-help">
+              <Download size={16} /> <span>Install app</span>
+            </button>
+          )}
         </div>
       </header>
-      {showHelp && <div className="shell install-help" role="status">Open your browser menu and look for <strong>Install app</strong> or <strong>Add to Home Screen</strong>. On iPhone, use Safari’s Share menu.</div>}
-      <main id="main" className="shell">
+      <div id="install-help" className="shell install-help" role="status">
+        {showHelp && <>Open your browser menu and look for <strong>Install app</strong> or <strong>Add to Home Screen</strong>. On iPhone, use Safari’s Share menu.</>}
+      </div>
+      <main id="main" className="shell" tabIndex={-1}>
         <section className="hero" id="air" aria-labelledby="hero-title">
           <div className="hero-main">
             <div className="hero-kicker"><span /> URBAN AIR QUALITY ASSISTANT</div>
@@ -47,17 +52,31 @@ export function Dashboard() {
               <label className="select-city">
                 <MapPin size={17} />
                 <span className="sr-only">Choose a city</span>
-                <select value={isNearby ? '' : profile.city} onChange={(event) => selectCity(event.target.value as City)}>
+                <select value={isNearby ? '' : profile.city} onChange={(event) => {
+                  const city = event.currentTarget.value
+                  if (isCity(city)) selectCity(city)
+                }}>
                   {isNearby && <option value="" disabled>Near you</option>}
                   {Object.entries(cities).map(([id, city]) => <option value={id} key={id}>{city.name}</option>)}
                 </select>
                 <ChevronDown size={15} className="select-chevron" />
               </label>
-              <button className="primary" onClick={useLocation} disabled={locating || !online} aria-describedby="location-privacy"><LocateFixed size={17} /> {locating ? 'Finding location…' : 'Use my location'}</button>
+              <button
+                type="button"
+                className="primary"
+                onClick={() => { if (!locating) useLocation() }}
+                disabled={!online}
+                aria-disabled={locating || undefined}
+                aria-describedby="location-privacy"
+              >
+                <LocateFixed size={17} /> Use my location
+              </button>
               <span className="sr-only" id="location-privacy">Shares your approximate area with the air-quality data providers for this lookup.</span>
             </div>
-            {locationError && <p className="location-note" role="status">{locationError}</p>}
-            {!online && <p className="location-note" role="status">You’re offline. The app is showing a sample day.</p>}
+            <p className="location-note" role="status">
+              {!online ? 'You’re offline. The app is showing a sample day.'
+                : locating ? 'Finding your approximate location…' : locationError}
+            </p>
             <button className="text-button sample-toggle" onClick={toggleSampleDay} disabled={!online}>
               {isSample ? 'Back to live readings' : 'Try a sample smog day'} <ArrowRight size={15} />
             </button>
