@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { isAirResponse } from './air-response'
 import { cities, defaultProfile, parseProfile, sampleAir } from './domain'
 import type { Air, City, Point, Profile } from './domain'
 
@@ -50,7 +51,8 @@ export function useDashboard() {
       ...(nearby ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(selection.point) } : {}),
     }).then(async (response) => {
       if (!response.ok) throw new Error('Air-quality data unavailable')
-      const data: Air = await response.json()
+      const data: unknown = await response.json()
+      if (!isAirResponse(data)) throw new Error('Invalid air-quality response')
       if (!controller.signal.aborted) setLiveAir(data)
     }).catch(() => {
       if (!controller.signal.aborted) setLiveAir(null)
@@ -88,16 +90,18 @@ export function useDashboard() {
     setSelection({ mode: 'city' })
   }
 
-  function useLocation() {
+  function locateUser() {
     setLocationError('')
-    if (!navigator.geolocation) {
+    const browser: { geolocation?: Geolocation } = navigator
+    const { geolocation } = browser
+    if (!geolocation) {
       setLocationError('Location is unavailable in this browser. Choose a city to continue.')
       setSelection({ mode: 'city' })
       return
     }
     const id = ++locationRequest.current
     setLocating(true)
-    navigator.geolocation.getCurrentPosition(({ coords }) => {
+    geolocation.getCurrentPosition(({ coords }) => {
       if (id !== locationRequest.current) return
       setLocating(false)
       setSelection({ mode: 'nearby', point: {
@@ -121,7 +125,7 @@ export function useDashboard() {
 
   return {
     profile, setProfile, online, air, place, airLoading, isSample, locating, locationError,
-    selectCity, useLocation, toggleSampleDay, isNearby: selection.mode === 'nearby',
+    selectCity, locateUser, toggleSampleDay, isNearby: selection.mode === 'nearby',
     selectionMode: selection.mode,
     refreshAirQuality: () => setRefresh((value) => value + 1),
   }

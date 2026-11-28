@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import { expect, test } from '@playwright/test'
 import { sampleAir } from '../src/domain'
 
@@ -86,14 +87,17 @@ test('the PWA advertises a standalone install with usable icons', async ({ page,
   await expect(manifestLink).toHaveAttribute('href', '/manifest.webmanifest')
   const response = await request.get('/manifest.webmanifest')
   expect(response.ok()).toBe(true)
-  const manifest = await response.json()
+  const manifest: unknown = await response.json()
   expect(manifest).toMatchObject({ display: 'standalone', start_url: '/', scope: '/' })
-  expect(manifest.icons).toEqual(expect.arrayContaining([
+  assert.ok(typeof manifest === 'object' && manifest !== null && 'icons' in manifest && Array.isArray(manifest.icons))
+  const icons: unknown[] = manifest.icons
+  expect(icons).toEqual(expect.arrayContaining([
     expect.objectContaining({ purpose: 'any', sizes: '192x192' }),
     expect.objectContaining({ purpose: 'any', sizes: '512x512' }),
     expect.objectContaining({ purpose: 'maskable', sizes: '512x512' }),
   ]))
-  for (const icon of manifest.icons) {
+  for (const icon of icons) {
+    assert.ok(typeof icon === 'object' && icon !== null && 'src' in icon && typeof icon.src === 'string')
     const resource = await request.get(icon.src)
     expect(resource.ok()).toBe(true)
     expect(resource.headers()['content-type']).toMatch(/^image\/png/)

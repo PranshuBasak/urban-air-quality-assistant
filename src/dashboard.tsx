@@ -23,7 +23,7 @@ function Brand() {
 export function Dashboard() {
   const {
     profile, setProfile, online, air, place, airLoading, isSample, locating, locationError,
-    selectCity, useLocation, toggleSampleDay, isNearby, selectionMode, refreshAirQuality,
+    selectCity, locateUser, toggleSampleDay, isNearby, selectionMode, refreshAirQuality,
   } = useDashboard()
   const { install, showHelp, installed } = useInstall()
   const routine = makePlan(profile, air)
@@ -69,7 +69,7 @@ export function Dashboard() {
               <button
                 type="button"
                 className="primary"
-                onClick={() => { if (!locating) useLocation() }}
+                onClick={() => { if (!locating) locateUser() }}
                 disabled={!online}
                 aria-disabled={locating || undefined}
                 aria-describedby="location-privacy"

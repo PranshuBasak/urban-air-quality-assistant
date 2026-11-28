@@ -42,6 +42,17 @@ test('an unavailable city offers retry and an explicitly labeled sample day', as
   await expect(reading).toContainText('No current reading')
 })
 
+test('a malformed air-quality response can be retried without breaking the dashboard', async ({ page }) => {
+  await page.route('**/api/air-quality?city=delhi', (route) => route.fulfill({
+    json: { label: 'New Delhi', station: { aqi: 168 }, forecast: {} },
+  }), { times: 1 })
+  await page.goto('/')
+  const reading = page.getByRole('article', { name: 'Air right now' })
+  await expect(reading).toContainText('No current reading')
+  await reading.getByRole('button', { name: 'Retry' }).click()
+  await expect(reading).toContainText('Delhi test monitor')
+})
+
 test('air-quality endpoints reject unsupported input and protect responses from caching', async ({ request }) => {
   const invalidCity = await request.get('/api/air-quality?city=unsupported')
   expect(invalidCity.status()).toBe(400)

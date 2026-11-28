@@ -71,11 +71,13 @@ function waqiUrl(path: string, key: string) {
 
 async function getStation(point: Point, key: string, now: number, fetcher: typeof fetch): Promise<Station | null> {
   const deadline = AbortSignal.timeout(6500)
-  const results = await Promise.all(stationSearchBounds(point).map(async (box) => {
+  const results = await Promise.all(stationSearchBounds(point).map(async (box): Promise<unknown[]> => {
     const url = waqiUrl('/v2/map/bounds/', key)
     url.searchParams.set('latlng', box)
     const payload = await getJson(url, fetcher, deadline).catch((): ProviderPayload => ({}))
-    return payload.status === 'ok' && Array.isArray(payload.data) ? payload.data : []
+    if (payload.status !== 'ok' || !Array.isArray(payload.data)) return []
+    const rows: unknown[] = payload.data
+    return rows
   }))
   const candidates = rankStations(point, results.flat()).slice(0, 3)
   for (const candidate of candidates) {

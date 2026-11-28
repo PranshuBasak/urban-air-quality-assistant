@@ -22,7 +22,7 @@ npx playwright install chromium
 npm run verify
 ```
 
-Run `npm run dev` and open [localhost:3000](http://localhost:3000) for development. Run `npm run preview` after building to try the service worker locally. Verification runs TypeScript, unit tests, the production build, and Playwright. Playwright starts the built server with synthetic WAQI and Open-Meteo responses, so verification requires no provider credentials.
+Run `npm run dev` and open [localhost:3000](http://localhost:3000) for development. Run `npm run preview` after building to try the service worker locally. Verification runs type-aware ESLint, TypeScript, unit tests, the production build, and Playwright. Playwright starts the built server with synthetic WAQI and Open-Meteo responses, so verification requires no provider credentials.
 
 ## Implementation
 
