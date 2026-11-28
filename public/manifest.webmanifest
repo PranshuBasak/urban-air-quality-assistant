@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "ClearDay · Urban Air Quality Assistant",
+  "short_name": "ClearDay",
+  "description": "Check your local air and plan a cleaner day for your household.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#f7f9f4",
+  "background_color": "#f7f9f4",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
