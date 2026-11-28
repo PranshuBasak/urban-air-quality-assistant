@@ -33,20 +33,19 @@ test('keyboard entry, city changes, sample, household preferences, and the air-q
 test('opt-in coordinates are rounded and station identity is displayed', async ({ page, context }) => {
   await context.grantPermissions(['geolocation'])
   await context.setGeolocation({ latitude: 28.613999, longitude: 77.209020, accuracy: 250 })
-  await page.route('**/api/air-quality/nearby', async (route) => {
-    expect(route.request().method()).toBe('POST')
-    expect(route.request().postDataJSON()).toEqual({ lat: 28.61, lon: 77.21 })
-    await route.fulfill({ json: { ...sampleAir, sample: false, label: 'Near you', station: {
-      name: 'Delhi test station', distance: 3.1, aqi: 168,
-      time: '2026-11-28T08:00:00Z', pm25: 168, pm10: 132,
-      attributions: [{ name: 'Local agency', url: 'https://example.org/' }],
-    } } })
-  })
   await page.goto('/')
+  const nearbyResponse = page.waitForResponse('**/api/air-quality/nearby')
   await page.getByRole('button', { name: 'Use my location' }).click()
-  await expect(page.getByText('Station reading')).toBeVisible()
-  await expect(page.getByText('Delhi test station')).toBeVisible()
-  await expect(page.getByText('Local agency')).toBeVisible()
+  const response = await nearbyResponse
+  expect(response.ok()).toBe(true)
+  expect(response.request().method()).toBe('POST')
+  expect(response.request().postDataJSON()).toEqual({ lat: 28.61, lon: 77.21 })
+  expect(response.headers()['cache-control']).toContain('no-store')
+  const reading = page.getByRole('article', { name: 'Air right now' })
+  await expect(reading).toContainText('Near you')
+  await expect(reading).toContainText('Station reading')
+  await expect(reading).toContainText('Delhi test monitor')
+  await expect(reading).toContainText('Fixture monitoring agency')
   const stored = await page.evaluate(() => JSON.stringify(localStorage))
   expect(stored).not.toMatch(/28\.61|77\.21/)
   await page.getByLabel('Choose a city').selectOption('delhi')
@@ -59,6 +58,8 @@ test('phone layout, offline reload, and recovery preserve the distinction from l
   await page.goto('/')
   await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated')
   await expect(page.getByRole('button', { name: 'Install app' })).toBeVisible()
+  const reading = page.getByRole('article', { name: 'Air right now' })
+  await expect(reading).toContainText('Delhi test monitor')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
   await context.setOffline(true)
   await page.reload()
@@ -76,6 +77,27 @@ test('phone layout, offline reload, and recovery preserve the distinction from l
   expect(cached).not.toContain('/air-shader.webp')
   await context.setOffline(false)
   await expect(page.getByText('Sample day', { exact: true })).toHaveCount(0)
+  await expect(reading).toContainText('Delhi test monitor')
+})
+
+test('the PWA advertises a standalone install with usable icons', async ({ page, request }) => {
+  await page.goto('/')
+  const manifestLink = page.locator('link[rel="manifest"]')
+  await expect(manifestLink).toHaveAttribute('href', '/manifest.webmanifest')
+  const response = await request.get('/manifest.webmanifest')
+  expect(response.ok()).toBe(true)
+  const manifest = await response.json()
+  expect(manifest).toMatchObject({ display: 'standalone', start_url: '/', scope: '/' })
+  expect(manifest.icons).toEqual(expect.arrayContaining([
+    expect.objectContaining({ purpose: 'any', sizes: '192x192' }),
+    expect.objectContaining({ purpose: 'any', sizes: '512x512' }),
+    expect.objectContaining({ purpose: 'maskable', sizes: '512x512' }),
+  ]))
+  for (const icon of manifest.icons) {
+    const resource = await request.get(icon.src)
+    expect(resource.ok()).toBe(true)
+    expect(resource.headers()['content-type']).toMatch(/^image\/png/)
+  }
 })
 
 test('a rejected commute distance gives an accessible correction and keeps the saved distance', async ({ page }) => {

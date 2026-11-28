@@ -5,9 +5,9 @@ export default defineConfig({
   testMatch: '**/*.spec.ts',
   use: { baseURL: 'http://127.0.0.1:4173', ...devices['Desktop Chrome'], channel: process.env.PLAYWRIGHT_CHANNEL },
   webServer: {
-    command: 'node .output/server/index.mjs',
-    env: { PORT: '4173', HOST: '127.0.0.1' },
+    command: 'node --import ./tests/fixtures/air-quality-providers.mjs .output/server/index.mjs',
+    env: { PORT: '4173', HOST: '127.0.0.1', WAQI_TOKEN: 'playwright-fixture' },
     url: 'http://127.0.0.1:4173',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
   },
 })
