@@ -1,5 +1,5 @@
 import {
-  ArrowDownRight, ArrowRight, ArrowUpRight, ChevronDown, CircleHelp, CloudSun, Download,
+  ArrowDownRight, ArrowRight, ArrowUpRight, ChevronDown, CloudSun, Download,
   House, LocateFixed, MapPin, MessageCircle, RefreshCw, Send, Settings2, Sun, TrainFront,
   Wind,
 } from 'lucide-react'
@@ -365,7 +365,7 @@ function Guide({ air, profile }: { air: Air | null; profile: Profile }) {
   }
   return (
     <section id="guide" className="section guide-card" aria-labelledby="guide-title">
-      <div className="section-heading"><div><h2 id="guide-title"><MessageCircle size={21} /> Ask ClearDay</h2><p>Guidance based on your location and routine.</p></div><span className="status status-sample">Demo chat</span></div>
+      <div className="section-heading"><div><h2 id="guide-title"><MessageCircle size={21} /> Ask ClearDay</h2><p>Get advice for school runs, outdoor activity, commuting, and indoor air based on your local air quality and household preferences.</p></div></div>
       <div className="guide-prompts" aria-label="Suggested questions">
         {prompts.map((prompt) => <button type="button" key={prompt} onClick={() => ask(prompt)}>{prompt}</button>)}
       </div>
@@ -374,10 +374,9 @@ function Guide({ air, profile }: { air: Air | null; profile: Profile }) {
       </div>}
       <form onSubmit={submit} className="chat-form">
         <label className="sr-only" htmlFor="question">Ask about air quality and your routine</label>
-        <input id="question" placeholder="Ask about your day…" maxLength={300} value={question} onChange={(event) => setQuestion(event.target.value)} />
+        <input id="question" placeholder="Ask an air-quality question…" maxLength={300} value={question} onChange={(event) => setQuestion(event.target.value)} />
         <button type="submit" className="primary" aria-label="Send question" disabled={!question.trim()}><Send size={17} /></button>
       </form>
-      <p className="guide-note"><CircleHelp size={14} /> Demo responses follow built-in rules. No live AI model is connected.</p>
     </section>
   )
 }

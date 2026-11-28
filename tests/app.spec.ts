@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { sampleAir } from '../src/domain'
 
-test('keyboard entry, city changes, sample, household preferences, and demo chat', async ({ page }) => {
+test('keyboard entry, city changes, sample, household preferences, and the air-quality guide', async ({ page }) => {
   const cities = { delhi: 'New Delhi', kolkata: 'Kolkata' }
   await page.route('**/api/air-quality?*', async (route) => {
     const city = new URL(route.request().url()).searchParams.get('city')

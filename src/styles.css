@@ -138,7 +138,6 @@ svg { flex-shrink: 0; vertical-align: middle; }
 .chat-form { display: flex; gap: 6px; }
 .chat-form input { font-size: .88rem; }
 .chat-form button { min-width: 44px; padding-inline: .5rem; }
-.guide-note { display: flex; align-items: center; gap: 5px; font-size: .71rem; color: var(--muted); margin-top: 9px; }
 
 .site-footer { margin-top: 50px; border-top: 1px solid #e1e9e0; }
 .footer-inner { display: flex; min-height: 90px; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-block: 12px; }
