@@ -110,7 +110,7 @@ export function makePlan(profile: Profile, air: Air | null): [PlanCard, PlanCard
   const aqi = currentAqi(air)
   const limit = profile.sensitive ? 101 : 151
   const best = lowestHour(air)
-  const avoidExertion = (aqi !== null && aqi >= 201) || (best !== null && best.aqi >= limit)
+  const avoidExertion = (aqi !== null && aqi >= 201) || (best ? best.aqi >= limit : aqi !== null && aqi >= limit)
   const schoolAdvice = profile.school ? 'Keep school pickup and drop-off brief on high-smog days. ' : ''
   const hasCarTrip = profile.commute === 'car' && profile.commuteKm > 0
   const commute: PlanCard = {

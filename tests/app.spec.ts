@@ -46,6 +46,9 @@ test('opt-in coordinates are rounded and station identity is displayed', async (
   await expect(page.getByText('Local agency')).toBeVisible()
   const stored = await page.evaluate(() => JSON.stringify(localStorage))
   expect(stored).not.toMatch(/28\.61|77\.21/)
+  await page.getByLabel('Choose a city').selectOption('delhi')
+  await expect(page.getByLabel('Choose a city')).toHaveValue('delhi')
+  await expect(page.getByText('Near you', { exact: true }).last()).toHaveCount(0)
 })
 
 test('phone layout, offline reload, and recovery preserve the distinction from live data', async ({ page, context }) => {

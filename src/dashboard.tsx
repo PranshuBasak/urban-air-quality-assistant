@@ -12,6 +12,7 @@ import {
 import type { Air, City, Point, Profile } from './domain'
 
 const profileKey = 'clearday.profile.v1'
+const refreshInterval = 10 * 60 * 1000
 const routineLabels = ['Morning', 'Afternoon', 'Evening']
 const routineIcons = [TrainFront, Sun, House]
 const aqiSegments = ['#4f9b79', '#dabb52', '#dc9451', '#d97962', '#aa76a5', '#93465d']
@@ -72,6 +73,7 @@ export function Dashboard() {
   const [locating, setLocating] = useState(false)
   const [locationError, setLocationError] = useState('')
   const locationRequest = useRef(0)
+  const lastRequest = useRef(0)
   const { install, showHelp, installed } = useInstall()
 
   useEffect(() => {
@@ -95,6 +97,7 @@ export function Dashboard() {
   useEffect(() => {
     if (!ready || !online || selection.mode === 'sample') return
     const controller = new AbortController()
+    lastRequest.current = Date.now()
     setLoading(true)
     setLiveAir(null)
     const nearby = selection.mode === 'nearby'
@@ -114,6 +117,21 @@ export function Dashboard() {
     return () => controller.abort()
   }, [ready, online, selection, profile.city, refresh])
 
+  useEffect(() => {
+    if (!ready || !online || selection.mode === 'sample') return
+    const refreshIfDue = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastRequest.current >= refreshInterval) {
+        setRefresh((value) => value + 1)
+      }
+    }
+    const timer = window.setInterval(refreshIfDue, refreshInterval)
+    document.addEventListener('visibilitychange', refreshIfDue)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', refreshIfDue)
+    }
+  }, [ready, online, selection.mode])
+
   const isSample = selection.mode === 'sample' || !online
   const air = isSample ? sampleAir : liveAir
   const place = isSample ? sampleAir.label : selection.mode === 'nearby' ? 'Near you' : cities[profile.city].name
@@ -131,6 +149,7 @@ export function Dashboard() {
     setLocationError('')
     if (!navigator.geolocation) {
       setLocationError('Location is unavailable in this browser. Choose a city to continue.')
+      setSelection({ mode: 'city' })
       return
     }
     const id = ++locationRequest.current
@@ -146,6 +165,7 @@ export function Dashboard() {
       setLocating(false)
       setLocationError(error.code === 1 ? 'Location permission was declined. Choose a city to continue.'
         : 'Your location could not be found. Choose a city or try again.')
+      setSelection({ mode: 'city' })
     }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 0 })
   }
 
@@ -172,12 +192,14 @@ export function Dashboard() {
               <label className="select-city">
                 <MapPin size={17} />
                 <span className="sr-only">Choose a city</span>
-                <select value={profile.city} onChange={(event) => selectCity(event.target.value as City)}>
+                <select value={selection.mode === 'nearby' ? '' : profile.city} onChange={(event) => selectCity(event.target.value as City)}>
+                  {selection.mode === 'nearby' && <option value="" disabled>Near you</option>}
                   {Object.entries(cities).map(([id, city]) => <option value={id} key={id}>{city.name}</option>)}
                 </select>
                 <ChevronDown size={15} className="select-chevron" />
               </label>
-              <button className="primary" onClick={useLocation} disabled={locating || !online}><LocateFixed size={17} /> {locating ? 'Finding location…' : 'Use my location'}</button>
+              <button className="primary" onClick={useLocation} disabled={locating || !online} aria-describedby="location-privacy"><LocateFixed size={17} /> {locating ? 'Finding location…' : 'Use my location'}</button>
+              <span className="sr-only" id="location-privacy">Shares your approximate area with the air-quality data providers for this lookup.</span>
             </div>
             {locationError && <p className="location-note" role="status">{locationError}</p>}
             {!online && <p className="location-note" role="status">You’re offline. The app is showing a sample day.</p>}

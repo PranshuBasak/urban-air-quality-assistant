@@ -22,6 +22,13 @@ test('the sensitive setting changes the recommendation at AQI 120', () => {
   assert.equal(makePlan({ ...defaultProfile, sensitive: true }, air)[1].title, 'Move outdoor exercise indoors')
 })
 
+test('unhealthy current AQI is enough to move exercise indoors when a forecast is missing', () => {
+  const model = { aqi: 155, pm25: null, pm10: null, time: null }
+  const air = { ...sampleAir, station: null, model, forecast: [] }
+  assert.equal(makePlan({ ...defaultProfile, sensitive: false }, air)[1].title, 'Move outdoor exercise indoors')
+  assert.equal(makePlan(defaultProfile, { ...air, model: { ...model, aqi: 110 } })[1].title, 'Move outdoor exercise indoors')
+})
+
 test('preferences reject malformed stored values and the guide handles unknown topics', () => {
   assert.equal(parseProfile({ commuteKm: -1, sensitive: 'true' }).commuteKm, defaultProfile.commuteKm)
   assert.match(reply('Explain black holes', defaultProfile, null), /Try asking/)
